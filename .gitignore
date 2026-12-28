@@ -1,0 +1,5 @@
+gate.log
+shield.log
+watchtower.db
+__pycache__/
+.DS_Store
