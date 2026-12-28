@@ -4,7 +4,7 @@ Starter kit for **Guard the Gate**, a builder event by Give(a)Go Germany x GDG H
 
 You give an AI agent called Hermes real power on your laptop. Then you build the safeguard that decides what it can and can't do.
 
-**Follow the event guide:** [Notion link TBD]
+**Follow the event guide:** https://tinyurl.com/guard-the-gate
 
 ## Get the kit
 
