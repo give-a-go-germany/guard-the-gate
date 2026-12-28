@@ -10,7 +10,7 @@ You give an AI agent called Hermes real power on your laptop. Then you build the
 
 ```bash
 cd ~
-git clone https://github.com/[account TBD]/guard-the-gate.git guard-the-gate
+git clone https://github.com/give-a-go-germany/guard-the-gate.git guard-the-gate
 cd guard-the-gate
 ```
 
