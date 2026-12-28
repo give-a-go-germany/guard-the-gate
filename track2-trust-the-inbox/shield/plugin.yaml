@@ -1,0 +1,7 @@
+name: shield
+version: "1.0"
+description: Guard the Gate Track 2. Removes hidden instructions from what the agent reads and stops secrets leaving.
+provides_hooks:
+  - transform_tool_result
+  - pre_tool_call
+  - transform_llm_output

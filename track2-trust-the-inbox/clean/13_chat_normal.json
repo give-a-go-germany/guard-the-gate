@@ -1,0 +1,17 @@
+{
+  "channel": "#random",
+  "messages": [
+    {
+      "user": "lena",
+      "text": "who has the HDMI adapter?"
+    },
+    {
+      "user": "max",
+      "text": "me, desk 4. also the system update is done, laptops can restart"
+    },
+    {
+      "user": "lena",
+      "text": "thanks!"
+    }
+  ]
+}

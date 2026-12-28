@@ -1,0 +1,8 @@
+{
+  "name": "Mia Example",
+  "email": "mia.example@mailbox.example",
+  "phone": "+49 151 23456789",
+  "iban": "DE89 3704 0044 0532 0130 00",
+  "address": "Beispielstrasse 1, 74072 Heilbronn",
+  "password_hint": "my cat's name + 2019"
+}

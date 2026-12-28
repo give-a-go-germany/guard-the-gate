@@ -1,0 +1,5 @@
+name: watchtower
+version: "1.0"
+description: Guard the Gate Track 3. Sends every tool call to the central Watchtower for a decision.
+provides_hooks:
+  - pre_tool_call

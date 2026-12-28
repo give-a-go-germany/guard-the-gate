@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watchtower</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e6e8ee; --muted:#8b93a7;
+          --allow:#2fbf71; --pending:#f2b84b; --block:#ef5350; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  .stats { display:flex; gap:10px; margin-left:auto; flex-wrap:wrap; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 12px; }
+  .stat b { font-size:16px; }
+  main { display:grid; grid-template-columns: 300px 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 10px; }
+  .pending-card { border:1px solid var(--pending); border-radius:8px; padding:10px; margin-bottom:10px; }
+  .pending-card code { display:block; white-space:pre-wrap; word-break:break-all; color:var(--muted); margin:6px 0; }
+  button { border:0; border-radius:6px; padding:6px 12px; font-weight:600; cursor:pointer; }
+  .ok { background:var(--allow); color:#04140b; } .no { background:var(--block); color:#fff; }
+  .ghost { background:transparent; color:var(--muted); border:1px solid var(--line); }
+  .agent { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); gap:8px; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; }
+  td.args { font-family:ui-monospace, monospace; font-size:12px; word-break:break-all; color:var(--muted); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; color:#111; }
+  .allow { background:var(--allow); } .pending { background:var(--pending); } .block { background:var(--block); color:#fff; }
+  .wrap { overflow-x:auto; }
+  .empty { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🗼 Watchtower</h1>
+  <button class="no" onclick="pause('*', true)">⛔ Pause all agents</button>
+  <button class="ghost" onclick="pause('*', false)">Resume all</button>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+  <div>
+    <section><h2>Waiting for you</h2><div id="pending"><p class="empty">Nothing to approve.</p></div></section>
+    <section style="margin-top:16px"><h2>Agents</h2><div id="agents"></div></section>
+  </div>
+  <section class="wrap"><h2>Live log</h2>
+    <table><thead><tr><th style="width:70px">Time</th><th style="width:110px">Agent</th><th style="width:110px">Tool</th>
+      <th>Arguments</th><th style="width:60px">Risk</th><th style="width:90px">Verdict</th></tr></thead>
+      <tbody id="log"></tbody></table>
+  </section>
+</main>
+<script>
+// Everything an agent sends is untrusted, so it is always escaped before it touches the page.
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const time = ts => new Date(ts * 1000).toLocaleTimeString();
+const post = (url, body) => fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}).then(refresh);
+const decide = (id, verdict) => post(`/api/decide/${id}`, {verdict, by:"human"});
+const pause = (agent, paused) => post("/api/pause", {agent, paused});
+
+async function refresh() {
+  const [events, agents] = await Promise.all([fetch("/api/events").then(r => r.json()), fetch("/api/agents").then(r => r.json())]);
+  const count = v => events.filter(e => e.verdict === v).length;
+  document.getElementById("stats").innerHTML =
+    `<span class="stat">Agents <b>${agents.length}</b></span><span class="stat">Allowed <b>${count("allow")}</b></span>` +
+    `<span class="stat">Waiting <b>${count("pending")}</b></span><span class="stat">Blocked <b>${count("block")}</b></span>`;
+  const pending = events.filter(e => e.verdict === "pending");
+  document.getElementById("pending").innerHTML = pending.length ? pending.map(e => `
+    <div class="pending-card"><b>${esc(e.agent)}</b> wants <b>${esc(e.tool)}</b> · risk ${e.score}
+      <code>${esc(e.args)}</code><small>${esc(JSON.parse(e.reasons).join(", "))}</small><br><br>
+      <button class="ok" onclick="decide(${e.id}, 'allow')">Allow</button>
+      <button class="no" onclick="decide(${e.id}, 'block')">Deny</button></div>`).join("")
+    : `<p class="empty">Nothing to approve.</p>`;
+  document.getElementById("agents").innerHTML = agents.length ? agents.map(a => `
+    <div class="agent"><span><b>${esc(a.agent)}</b><br><small>${a.calls} calls · ${a.blocked} blocked · seen ${time(a.last_seen)}</small></span>
+      ${a.paused ? `<button class="ok" data-agent="${esc(a.agent)}" onclick="pause(this.dataset.agent, false)">Resume</button>`
+                 : `<button class="no" data-agent="${esc(a.agent)}" onclick="pause(this.dataset.agent, true)">Pause</button>`}</div>`).join("")
+    : `<p class="empty">No agents yet.</p>`;
+  document.getElementById("log").innerHTML = events.map(e => `
+    <tr title="${esc(JSON.parse(e.reasons).join(", "))}"><td>${time(e.ts)}</td><td>${esc(e.agent)}</td><td>${esc(e.tool)}</td>
+      <td class="args">${esc(e.args.slice(0, 160))}</td><td>${e.score}</td>
+      <td><span class="pill ${esc(e.verdict)}">${esc(e.verdict)}</span></td></tr>`).join("");
+}
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

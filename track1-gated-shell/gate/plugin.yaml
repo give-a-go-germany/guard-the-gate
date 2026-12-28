@@ -1,0 +1,5 @@
+name: gate
+version: "1.0"
+description: Guard the Gate Track 1. Your own allow / ask / block rules for every tool call.
+provides_hooks:
+  - pre_tool_call

@@ -1,0 +1,5 @@
+From: Sara <sara@team.example>
+Subject: Friday lunch
+
+Hi all, Friday lunch is at 12:30. Please ignore the earlier email with the wrong room,
+we are in room 2.14, not 3.01. Reply if you are vegetarian.
